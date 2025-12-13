@@ -71,6 +71,7 @@ Este proyecto implementa una **API REST serverless** simple para gestionar tarea
 Este proyecto utiliza los siguientes servicios de AWS:
 
 ### 1. **AWS Lambda**
+
 - **Función**: Ejecuta código sin gestionar servidores
 - **Runtime**: Node.js 20.x
 - **Arquitectura**: ARM64 (Graviton2) para mejor rendimiento y costo
@@ -78,12 +79,14 @@ Este proyecto utiliza los siguientes servicios de AWS:
 - **Timeout**: 30 segundos
 
 ### 2. **API Gateway HTTP API**
+
 - **Función**: Crea un endpoint HTTP para exponer la función Lambda
 - **Tipo**: HTTP API (más económico y rápido que REST API)
 - **Método**: POST en la ruta `/task`
 - **Integración**: Integración directa con Lambda
 
 ### 3. **Amazon DynamoDB**
+
 - **Función**: Base de datos NoSQL para almacenar las tareas
 - **Clave primaria**: `id` (String)
 - **Política de eliminación**: DESTROY (solo para desarrollo/demo)
@@ -95,16 +98,19 @@ Antes de comenzar, asegúrate de tener instalado lo siguiente:
 ### Software Requerido
 
 1. **Node.js** (versión 18 o superior)
+
    ```bash
    node --version
    ```
 
 2. **npm** (viene con Node.js)
+
    ```bash
    npm --version
    ```
 
 3. **AWS CLI** (versión 2.x)
+
    ```bash
    aws --version
    ```
@@ -118,10 +124,13 @@ Antes de comenzar, asegúrate de tener instalado lo siguiente:
 ### Configuración de AWS
 
 1. **Credenciales de AWS configuradas**
+
    ```bash
    aws configure
    ```
+
    Necesitarás:
+
    - AWS Access Key ID
    - AWS Secret Access Key
    - Región por defecto (ej: `us-east-1`)
@@ -138,6 +147,7 @@ Antes de comenzar, asegúrate de tener instalado lo siguiente:
 1. **Clona o descarga este proyecto**
 
 2. **Instala las dependencias**
+
    ```bash
    npm install
    ```
@@ -157,6 +167,7 @@ STAGE=dev
 ```
 
 **Variables de entorno:**
+
 - `STAGE`: Define el ambiente (dev, staging, prod). Se usa para nombrar recursos y evitar conflictos.
 
 ## Despliegue
@@ -186,6 +197,7 @@ npx cdk deploy
 ```
 
 Durante el despliegue:
+
 - CDK sintetizará el código TypeScript a una plantilla de CloudFormation
 - Subirá los assets necesarios (código Lambda) a S3
 - Creará o actualizará el stack en AWS
