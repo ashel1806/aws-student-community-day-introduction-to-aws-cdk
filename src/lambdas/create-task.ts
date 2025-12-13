@@ -28,14 +28,20 @@ export const main = async (
 
     return {
       statusCode: 201,
-      body: JSON.stringify(task),
+      body: JSON.stringify({
+        message: `Task with id ${task.id} created successfully`,
+        success: true,
+      }),
     };
   } catch (error) {
     console.error(error);
 
     return {
       statusCode: 500,
-      body: JSON.stringify({ message: "Internal server error" }),
+      body: JSON.stringify({
+        message: "Internal server error",
+        success: false,
+      }),
     };
   }
 };
