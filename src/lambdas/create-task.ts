@@ -20,7 +20,7 @@ export const main = async (
     };
 
     const putItemCommand = new PutItemCommand({
-      TableName: process.env.TASKS_TABLE_NAME,
+      TableName: process.env.TABLE_NAME,
       Item: marshall(task),
     });
 
