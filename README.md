@@ -7,6 +7,7 @@
 - [¿Qué es AWS CDK?](#qué-es-aws-cdk)
 - [Arquitectura del Proyecto](#arquitectura-del-proyecto)
 - [Servicios de AWS Utilizados](#servicios-de-aws-utilizados)
+- [Constructs Personalizados en CDK](#constructs-personalizados-en-cdk)
 - [Prerrequisitos](#prerrequisitos)
 - [Instalación](#instalación)
 - [Configuración](#configuración)
@@ -64,6 +65,103 @@ Este proyecto utiliza los siguientes servicios de AWS:
 - **Función**: Base de datos NoSQL para almacenar las tareas
 - **Clave primaria**: `id` (String)
 - **Política de eliminación**: DESTROY (solo para desarrollo/demo)
+
+## Constructs Personalizados en CDK
+
+Uno de los conceptos más poderosos de AWS CDK es la capacidad de crear **constructs personalizados**. Un construct es una clase que encapsula uno o más recursos de AWS y su configuración, permitiéndote crear componentes reutilizables y modulares.
+
+### ¿Qué es un Construct?
+
+Un **construct** es la unidad básica de composición en CDK. Puede ser tan simple como un único recurso (como una tabla de DynamoDB) o tan complejo como una aplicación completa (como una API serverless con múltiples funciones Lambda).
+
+### ¿Por qué son Útiles los Constructs Personalizados?
+
+Los constructs personalizados ofrecen varios beneficios importantes:
+
+1. **Reutilización**: Una vez que defines un patrón común (como API + Lambda + DynamoDB), puedes reutilizarlo en múltiples proyectos
+2. **Abstracción**: Ocultas la complejidad de configurar múltiples recursos y expones una interfaz simple
+3. **Mantenibilidad**: Si necesitas cambiar cómo se configuran los recursos, solo lo haces en un lugar
+4. **Consistencia**: Aseguras que todos los recursos se configuren de la misma manera en todo tu proyecto
+5. **Compartir conocimiento**: Puedes compartir constructs con tu equipo o la comunidad
+
+### Nuestro Construct Personalizado: `LambdaApigwDynamoDb`
+
+En este proyecto, hemos creado un construct personalizado llamado `LambdaApigwDynamoDb` que encapsula un patrón muy común en aplicaciones serverless:
+
+**Patrón**: API Gateway HTTP API + Lambda Function + DynamoDB Table
+
+Este construct está ubicado en `lib/resources/lambda-apigw-dynamodb.ts` y hace lo siguiente:
+
+1. **Crea una tabla de DynamoDB** con una clave primaria `id` de tipo String
+2. **Crea una función Lambda** con Node.js 20.x, arquitectura ARM64, y configuración optimizada
+3. **Crea un API Gateway HTTP API** con un endpoint configurable
+4. **Conecta todo**: Configura la integración entre API Gateway y Lambda, y otorga permisos a Lambda para escribir en DynamoDB
+
+### ¿Cómo lo Usamos en el Proyecto?
+
+En lugar de definir cada recurso individualmente en el stack, simplemente instanciamos nuestro construct personalizado:
+
+```typescript
+const myCustomConstruct = new LambdaApigwDynamoDb(this, "MyCustomConstruct", {
+  apiName: "my-api",
+  lambdaEntry: "src/lambdas/create-task.ts",
+  lambdaName: "create-task-lambda-function",
+  method: HttpMethod.POST,
+  path: "/task",
+  tableName: "task-table",
+});
+```
+
+**¿Qué hace este código?**
+
+- Crea todos los recursos necesarios (API, Lambda, DynamoDB) con una sola línea
+- Configura automáticamente los permisos y las integraciones
+- Aplica el `STAGE` a los nombres de los recursos para evitar conflictos
+- Expone las propiedades públicas (`api`, `table`, `lambda`) para que puedas acceder a ellas después
+
+### Ventajas en Este Proyecto
+
+1. **Código más limpio**: El stack principal (`aws-student-community-day-introduction-to-aws-cdk-stack.ts`) tiene solo ~30 líneas en lugar de ~65
+2. **Fácil de entender**: La intención es clara: "quiero una API que invoque una Lambda que escriba en DynamoDB"
+3. **Fácil de extender**: Si necesitas agregar más endpoints, puedes crear otra instancia del construct o modificarlo
+4. **Aprendizaje**: Verás cómo los constructs permiten crear abstracciones útiles
+
+### Estructura del Construct
+
+El construct `LambdaApigwDynamoDb` recibe las siguientes propiedades:
+
+- `lambdaName`: Nombre de la función Lambda
+- `lambdaEntry`: Ruta al archivo TypeScript de la función Lambda
+- `tableName`: Nombre de la tabla de DynamoDB
+- `apiName`: Nombre del API Gateway
+- `path`: Ruta del endpoint (ej: `/task`)
+- `method`: Método HTTP (GET, POST, PUT, DELETE, etc.)
+
+Y expone tres propiedades públicas que puedes usar después:
+
+- `api`: La instancia del API Gateway (para obtener el endpoint, por ejemplo)
+- `table`: La instancia de la tabla DynamoDB
+- `lambda`: La instancia de la función Lambda
+
+### Ejemplo Práctico
+
+Si quisieras agregar otro endpoint (por ejemplo, para listar tareas), podrías:
+
+1. Crear otra función Lambda (`list-task.ts`)
+2. Instanciar otro construct con una configuración diferente:
+
+```typescript
+const listTasksConstruct = new LambdaApigwDynamoDb(this, "ListTasksConstruct", {
+  apiName: "my-api", // Mismo API, diferente endpoint
+  lambdaEntry: "src/lambdas/list-task.ts",
+  lambdaName: "list-task-lambda-function",
+  method: HttpMethod.GET,
+  path: "/tasks", // Diferente ruta
+  tableName: "task-table", // Misma tabla
+});
+```
+
+O mejor aún, podrías modificar el construct para soportar múltiples rutas en el mismo API Gateway. ¡Las posibilidades son infinitas!
 
 ## Prerrequisitos
 
@@ -241,6 +339,8 @@ npx cdk list
 │   └── aws-student-community-day-introduction-to-aws-cdk.ts  # Punto de entrada de la app CDK
 ├── lib/
 │   ├── aws-student-community-day-introduction-to-aws-cdk-stack.ts  # Definición del stack
+│   ├── resources/
+│   │   └── lambda-apigw-dynamodb.ts  # Construct personalizado
 │   └── config/
 │       └── index.ts  # Configuración del proyecto
 ├── src/
@@ -257,7 +357,8 @@ npx cdk list
 ### Explicación de Archivos Clave
 
 - **`bin/aws-student-community-day-introduction-to-aws-cdk.ts`**: Inicializa la aplicación CDK y crea el stack
-- **`lib/aws-student-community-day-introduction-to-aws-cdk-stack.ts`**: Define todos los recursos de AWS (API Gateway, Lambda, DynamoDB)
+- **`lib/aws-student-community-day-introduction-to-aws-cdk-stack.ts`**: Define el stack principal usando el construct personalizado
+- **`lib/resources/lambda-apigw-dynamodb.ts`**: Construct personalizado que encapsula el patrón API Gateway + Lambda + DynamoDB
 - **`src/lambdas/create-task.ts`**: Lógica de negocio de la función Lambda que crea tareas
 - **`lib/config/index.ts`**: Maneja la configuración del proyecto (variables de entorno)
 
@@ -266,9 +367,11 @@ npx cdk list
 Ahora que has desplegado tu primera aplicación con AWS CDK, puedes:
 
 1. **Explorar el código**: Revisa los archivos en `lib/` para entender cómo se definen los recursos
-2. **Modificar la Lambda**: Agrega validaciones o lógica adicional en `src/lambdas/create-task.ts`
-3. **Agregar más endpoints**: Crea funciones para listar, actualizar o eliminar tareas
-4. **Aprender más**: Consulta la [documentación oficial de AWS CDK](https://docs.aws.amazon.com/cdk/)
+2. **Estudiar el construct personalizado**: Abre `lib/resources/lambda-apigw-dynamodb.ts` y entiende cómo encapsula múltiples recursos
+3. **Modificar la Lambda**: Agrega validaciones o lógica adicional en `src/lambdas/create-task.ts`
+4. **Agregar más endpoints**: Crea funciones para listar, actualizar o eliminar tareas usando el mismo construct
+5. **Mejorar el construct**: Agrega nuevas funcionalidades como variables de entorno adicionales o configuraciones opcionales
+6. **Aprender más**: Consulta la [documentación oficial de AWS CDK](https://docs.aws.amazon.com/cdk/)
 
 ## Limpieza
 
