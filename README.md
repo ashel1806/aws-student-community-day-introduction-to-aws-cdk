@@ -31,33 +31,7 @@
 
 Este proyecto implementa una **API REST serverless** simple para gestionar tareas (tasks). La arquitectura sigue un patrón serverless típico:
 
-```
-┌─────────────┐
-│   Cliente   │
-│  (HTTP/API) │
-└──────┬──────┘
-       │
-       │ POST /task
-       ▼
-┌─────────────────────┐
-│  API Gateway HTTP   │
-│      (API v2)       │
-└──────┬──────────────┘
-       │
-       │ Invoca
-       ▼
-┌─────────────────────┐
-│  Lambda Function    │
-│  (create-task.ts)   │
-└──────┬──────────────┘
-       │
-       │ Escribe datos
-       ▼
-┌─────────────────────┐
-│   DynamoDB Table    │
-│    (tasks-table)    │
-└─────────────────────┘
-```
+![Arquitectura del Proyecto](./docs/assets/images/diagram.png)
 
 ### Flujo de Datos
 
@@ -97,7 +71,7 @@ Antes de comenzar, asegúrate de tener instalado lo siguiente:
 
 ### Software Requerido
 
-1. **Node.js** (versión 18 o superior)
+1. **Node.js** (versión 20 o superior)
 
    ```bash
    node --version
@@ -152,11 +126,6 @@ Antes de comenzar, asegúrate de tener instalado lo siguiente:
    npm install
    ```
 
-3. **Compila el proyecto TypeScript**
-   ```bash
-   npm run build
-   ```
-
 ## Configuración
 
 El proyecto utiliza variables de entorno para la configuración. Crea un archivo `.env` en la raíz del proyecto:
@@ -178,7 +147,6 @@ Antes de desplegar, puedes revisar qué recursos se crearán:
 
 ```bash
 # Ver el template de CloudFormation que se generará
-npm run build
 npx cdk synth
 ```
 
